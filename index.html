@@ -265,6 +265,16 @@ body.phone-sim .node-h .hexa-ico{width:26px;height:26px}
 .avatar-empty{width:96px;height:96px;flex:none;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:12px;color:var(--faint);font-size:11px;text-align:center;line-height:1.4}
 @media(max-width:640px){.avatar-img,.avatar-empty{width:78px;height:78px}.avatar-box{gap:10px}}
 /* AVATAR_V1_CSS_END */
+.expbar.recov{background:linear-gradient(180deg,#6fb9a4,#2f7d6a)}
+.expbar.estbar{background:repeating-linear-gradient(135deg,#c3c9d2 0 4px,#dfe3e8 4px 8px)}
+.refgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.refbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-width:0}
+.refbox .src{font-size:11px;color:var(--muted);line-height:1.6}
+.refbox b{display:block;font-size:17px;margin:3px 0;font-variant-numeric:tabular-nums}
+.refstat{padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5}
+.refstat.ok{background:var(--ok-bg);color:var(--ok)}
+.refstat.warn{background:var(--manual-bg);color:var(--manual)}
+@media(max-width:640px){.refgrid{grid-template-columns:1fr}}
 </style>
 <script>window.__STATIC_HOSTED__=true;</script>
 </head>
@@ -648,11 +658,12 @@ function renderManualBadge(){
    Level-ups reset the per-level counter, so negative deltas are clamped to 0. */
 /* EXP_CHART_V2_JS_BEGIN */
 /* gap-chart-v1: split snapshot gaps into estimated daily bars */
+/* dual-source-v1: bar provenance (MapleBot exact vs interpolation) */
 function dailyExpChart(sn,win){
   var W=Math.min(win||14,14);
   var a=(sn||[]).slice(-20);
   if(a.length<2)return '<div class="expchart-empty">快照不足：至少需要 2 天数据才能画每日增量。云端每天 08:05 自动写入一行。</div>';
-  var d=[],max=0,total=0,estN=0;
+  var d=[],max=0,total=0,estN=0,refN=0,interpN=0;
   for(var i=1;i<a.length;i++){
     var p=a[i-1],q=a[i];
     var dd=Math.max(1,Math.round((new Date(q.d+'T00:00:00Z')-new Date(p.d+'T00:00:00Z'))/DAY));
@@ -662,11 +673,11 @@ function dailyExpChart(sn,win){
     for(var k=1;k<=dd;k++){
       var dt=dd>1?new Date(new Date(p.d+'T00:00:00Z').getTime()+k*DAY).toISOString().slice(0,10):q.d;
       var cum=dd>1?(+p.exp||0)+per*k:(+q.exp||0);
-      d.push({d:dt,v:per,exp:cum,lv:q.level||'\u2014',est:dd>1});
+      d.push({d:dt,v:per,exp:cum,lv:q.level||'\u2014',est:dd>1,src:dd>1?null:(q.src||null)});
     }
   }
   d=d.slice(-W);
-  d.forEach(function(x){if(x.v>max)max=x.v;total+=x.v;if(x.est)estN++;});
+  d.forEach(function(x){if(x.v>max)max=x.v;total+=x.v;if(x.est)estN++;if(x.src==='maplebot')refN++;if(x.src==='interp')interpN++;});
   if(max<=0)max=1;
   var step=Math.max(1,Math.ceil(d.length/7));
   var showVals=true;try{showVals=localStorage.getItem('mp_expvals')!=='0';}catch(e){}
@@ -674,19 +685,23 @@ function dailyExpChart(sn,win){
     var h=Math.max(2,Math.round(x.v/max*100));
     var isToday=x.d===today();
     var lab=(k%step===0||k===d.length-1)?esc(x.d.slice(5)):'';
+    var kind=x.v<=0?'':(x.src==='maplebot'?' recov':((x.src==='interp'||x.est)?' estbar':''));
+    var tag=x.src==='maplebot'?' · MapleBot 补录':(x.src==='interp'?' · 断档插值估算':(x.est?' · 断档平摊估算':''));
     return '<div class="expcol">'+
       '<div class="expval">+'+num(x.v,2)+'</div>'+
-      '<div class="exptrack"><div class="expbar'+(x.v<=0?' zero':'')+(isToday?' today':'')+'" style="height:'+h+'%" title="'+esc(x.d)+' · +'+num(x.v,2)+' T'+(x.est?' · 断档平摊估算':'')+'"></div></div>'+
+      '<div class="exptrack"><div class="expbar'+kind+(x.v<=0?' zero':'')+(isToday?' today':'')+'" style="height:'+h+'%" title="'+esc(x.d)+' · +'+num(x.v,2)+' T'+tag+'"></div></div>'+
       '<div class="explab">'+lab+'</div>'+
     '</div>';
   }).join('');
   var rows=d.slice().reverse().map(function(x){
-    return '<tr><td>'+esc(x.d)+(x.d===today()?' <b style="color:#c2561c">今天</b>':'')+(x.est?' <span style="color:var(--muted)">估</span>':'')+'</td>'+
+    var mk=x.src==='maplebot'?' <span style="color:#2f7d6a">补</span>':((x.src==='interp'||x.est)?' <span style="color:var(--muted)">估</span>':'');
+    return '<tr><td>'+esc(x.d)+(x.d===today()?' <b style="color:#c2561c">今天</b>':'')+mk+'</td>'+
       '<td class="num">+'+num(x.v,3)+'</td><td class="num">'+num(x.exp,3)+'</td><td class="num">'+esc(x.lv)+'</td></tr>';
   }).join('');
+  var prov=(refN?' · 绿色 '+refN+' 天为 MapleBot 精确补录':'')+((interpN||estN)?' · 斜纹/「估」'+(interpN+estN)+' 天为两源缺记录的插值':'');
   return '<div class="exptools"><button class="btn sm" type="button" onclick="toggleExpVals(this)">'+(showVals?'切换为紧凑':'显示每日数值')+'</button><span>柱顶数字 = 当日 ΔEXP（T）</span></div>'+
    '<div class="expwrap'+(showVals?'':' no-val')+'"><div class="expgrid">'+cols+'</div></div>'+
-   '<div class="expchart-legend">单日最高 <b>+'+num(max,2)+' T</b> · 区间合计 <b>+'+num(total,2)+' T</b> · 深色柱为今天 · 升级当天按 0 计（本级 EXP 归零）'+(estN?' · 标记「估」的 '+estN+' 天为断档按天平摊':'')+'</div>'+
+   '<div class="expchart-legend">单日最高 <b>+'+num(max,2)+' T</b> · 区间合计 <b>+'+num(total,2)+' T</b> · 深色柱为今天 · 升级当天按 0 计（本级 EXP 归零）'+prov+'</div>'+
    '<details class="expdetail"><summary>每日明细 · 共 '+d.length+' 天</summary><div class="scroll-x"><table><tr><th>日期</th><th class="num">ΔEXP (T)</th><th class="num">累计 (T)</th><th class="num">Lv</th></tr>'+rows+'</table></div></details>';
 }
 function toggleExpVals(btn){
@@ -716,6 +731,47 @@ function avatarBox(c){
    '<span class="avatar-hint">来自 Nexon 官方排行榜的角色形象（含当前发型 / 时装 / 武器）。每日 08:10 随快照自动更新，换装后次日生效。</span></div></div>';
 }
 /* AVATAR_V1_JS_END */
+/* dual-source-v1 BEGIN */
+function localAvgExp(sn,w){
+  var a=(sn||[]).slice(-(w+1)),s=0,n=0;
+  for(var i=1;i<a.length;i++){
+    var g=(+a[i].exp||0)-(+a[i-1].exp||0);
+    if(isFinite(g)&&g>=0&&g<50){s+=g;n++;}
+  }
+  return n?s/n:0;
+}
+function refCard(c){
+  var r=state.reference;
+  if(!r||!r.char)return '';
+  var sn=snapSorted(c),last=sn.length?sn[sn.length-1]:null;
+  var myExp=last?+last.exp:0,rExp=+r.char.expT||0;
+  var diff=myExp-rExp,ad=Math.abs(diff);
+  var ageH=r.asOf?Math.max(0,(Date.now()-Date.parse(r.asOf))/36e5):null;
+  var ok=ad<0.002,cls=ok?'ok':'warn';
+  var txt=ok?'两源一致':(ad<0.05?'接近 · 采集时点差':'有偏差 · 检查同步链路');
+  var stamp='—';
+  try{var t=new Date(r.asOf);function p(n){return ('0'+n).slice(-2);}
+    if(!isNaN(t.getTime()))stamp=p(t.getMonth()+1)+'/'+p(t.getDate())+' '+p(t.getHours())+':'+p(t.getMinutes());}catch(e){}
+  var a7=localAvgExp(sn,7),a30=localAvgExp(sn,30);
+  var avg=r.avgExpT||{},m7=+avg['7d']||0,m30=+avg['30d']||0;
+  var bf=r.backfill||{},rec=+bf.recovered||0,est=+bf.estimated||0;
+  return '<div class="card c12"><div class="card-h"><div class="card-t">第二参照 · MapleBot <span class="tag auto">校验</span></div>'+
+   '<div class="card-note">同源镜像 · 交叉校验 / 断档补录 · 参照抓取 '+esc(stamp)+'</div></div>'+
+   '<div class="refgrid">'+
+    '<div class="refbox"><div class="src">主源 · Nexon 官方排行</div><b>'+num(myExp,3)+' T</b><div class="src">Lv '+esc(c.level)+' · '+(last?esc(last.d):'—')+'</div></div>'+
+    '<div class="refbox"><div class="src">第二参照 · MapleBot</div><b>'+num(rExp,3)+' T</b><div class="src">Lv '+esc(r.char.level)+' · '+esc(r.lastDate||'—')+'</div></div>'+
+    '<div class="refbox"><div class="src">对照结果 · ΔEXP</div><b>'+num(diff,3)+' T</b><div class="src">'+txt+(ageH!=null&&ageH>30?' · 参照已 '+Math.floor(ageH/24)+' 天未刷新':'')+'</div></div>'+
+   '</div>'+
+   '<div class="metrics" style="margin-top:12px">'+
+    '<div class="metric"><label>近 7 天日均 ΔEXP</label><b>'+num(a7,2)+' T</b><small>MapleBot '+num(m7,2)+' T · 差 '+num(a7-m7,2)+'</small></div>'+
+    '<div class="metric"><label>近 30 天日均 ΔEXP</label><b>'+num(a30,2)+' T</b><small>MapleBot '+num(m30,2)+' T · 差 '+num(a30-m30,2)+'</small></div>'+
+    '<div class="metric"><label>历史补录</label><b>'+rec+' / '+(rec+est)+' 天</b><small>精确补回 / 插值估算</small></div>'+
+   '</div>'+
+   '<div class="refstat '+cls+'" style="margin-top:12px">'+(ok?'✓ 两源当前累计 EXP 一致，抓取链路正常。':'⚠ 两源存在差值：通常是采集时点不同或某一侧接口异常，先看「同步」徽标的数据日期。')+'</div>'+
+   '<div class="notice blue" style="margin-top:10px"><span>ⓘ</span><div>MapleBot 与 Nexon 排行榜<b>同源</b>，不是独立测量：用于发现抓取异常、主源失效时兜底、以及补齐历史空洞。柱状图里<span style="color:#2f7d6a">绿色柱</span>是 MapleBot 精确补录，<span style="color:#7b8794">斜纹柱</span>是两源都缺记录时的线性插值（标「估」）。云端每日只请求 MapleBot 一次；如需关闭，在 GitHub 仓库设置变量 <b>MAPLEBOT_REF=off</b>。</div></div>'+
+  '</div>';
+}
+/* dual-source-v1 END */
 function renderDash(){
   var c=C();if(!c)return;
   var de=dailyExp(c),rem=expRemaining(c),lvlDays=etaDays(rem,de.v);
@@ -764,6 +820,7 @@ function renderDash(){
    '<div class="card c12"><div class="card-h"><div class="card-t">每日经验条状图 <span class="tag auto">自动</span></div><div class="card-note">近 14 天 · 快照差分 · 单位 T</div></div>'+
      dailyExpChart(sn,14)+
     '</div>'+
+   refCard(c)+
    '<div class="card c4"><div class="card-h"><div class="card-t">记录今日快照</div></div>'+
      '<label class="field"><span>等级内 EXP %</span><input type="number" id="snapPct" step="0.01" min="0" max="100" value="'+c.expPct+'"></label>'+
      '<label class="field"><span>累计 EXP（T）</span><input type="number" id="snapExp" step="0.1" value="'+(sn.length?sn[sn.length-1].exp:0)+'"></label>'+
@@ -1014,6 +1071,8 @@ function emptyChar(name,job,region){
 }
 function applyPayload(j){
   var n=0,h=j.history||{};
+  /* dual-source-v1: keep the MapleBot cross-check block */
+  if(j.reference)state.reference=j.reference;
   (j.characters||[]).forEach(function(x){
     if(!x||!x.name)return;
     var key=String(x.name).toLowerCase(),ch=null;
@@ -1039,7 +1098,7 @@ function applyPayload(j){
     }
     ch.demo=false;ch.lastSync=new Date().toISOString();
     var hist=h[x.name]||h[key]||[];
-    if(hist.length){var byD={};(ch.snapshots||[]).forEach(function(s2){byD[s2.d]=s2;});hist.forEach(function(q){byD[q.d]={d:q.d,exp:+q.exp||0,level:+q.level||ch.level};});ch.snapshots=Object.keys(byD).sort().map(function(d){return byD[d];});}
+    if(hist.length){var byD={};(ch.snapshots||[]).forEach(function(s2){byD[s2.d]=s2;});hist.forEach(function(q){byD[q.d]={d:q.d,exp:+q.exp||0,level:+q.level||ch.level,src:q.src||''};});ch.snapshots=Object.keys(byD).sort().map(function(d){return byD[d];});}
     else{var d=x.d||today();ch.snapshots=(ch.snapshots||[]).filter(function(s2){return s2.d!==d;});ch.snapshots.push({d:d,exp:+x.exp||0,level:ch.level});}
     n++;
   });
