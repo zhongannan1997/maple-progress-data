@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-11-28T01:11:55.437Z",
+  "updatedAt": "2026-11-28T01:11:52.390Z",
   "stale": false,
-  "source": "Nexon no-auth ranking v2 via GitHub Actions -> jsDelivr mirror",
+  "source": "Nexon ranking v1 via GitHub Actions -> jsDelivr mirror (MapleBot cross-check)",
   "characters": [
     {
       "name": "PaLaDingZhen",
@@ -260,10 +260,178 @@
         "level": 292
       },
       {
+        "d": "2026-11-19",
+        "exp": 206.684291,
+        "level": 292,
+        "src": "maplebot"
+      },
+      {
+        "d": "2026-11-20",
+        "exp": 211.04063,
+        "level": 292,
+        "src": "interp"
+      },
+      {
+        "d": "2026-11-21",
+        "exp": 215.39697,
+        "level": 292,
+        "src": "interp"
+      },
+      {
+        "d": "2026-11-22",
+        "exp": 219.753309,
+        "level": 292,
+        "src": "maplebot"
+      },
+      {
+        "d": "2026-11-23",
+        "exp": 222.721242,
+        "level": 292,
+        "src": "maplebot"
+      },
+      {
+        "d": "2026-11-24",
+        "exp": 226.200849,
+        "level": 292,
+        "src": "maplebot"
+      },
+      {
+        "d": "2026-11-25",
+        "exp": 228.439827,
+        "level": 292,
+        "src": "maplebot"
+      },
+      {
+        "d": "2026-11-26",
+        "exp": 232.084248,
+        "level": 292,
+        "src": "maplebot"
+      },
+      {
+        "d": "2026-11-27",
+        "exp": 236.266763,
+        "level": 292,
+        "src": "maplebot"
+      },
+      {
         "d": "2026-11-28",
         "exp": 240.494823,
         "level": 292
       }
     ]
+  },
+  "reference": {
+    "source": "maplebot.io",
+    "asOf": "2026-11-28T01:11:53.205Z",
+    "sameUpstream": true,
+    "fallbackUsed": false,
+    "char": {
+      "name": "PaLaDingZhen",
+      "level": 292,
+      "expT": 240.494823,
+      "expPercent": 67.53,
+      "world": "Hyperion",
+      "job": "Paladin",
+      "legionLevel": 9546
+    },
+    "avgExpT": {
+      "7d": 3.456919,
+      "14d": 3.728677,
+      "30d": 4.432876,
+      "90d": 5.737913
+    },
+    "lastDate": "2026-11-27",
+    "lastExpT": 240.494823,
+    "daily": [
+      {
+        "d": "2026-11-12",
+        "g": 0,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-13",
+        "g": 2.873798,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-14",
+        "g": 2.125024,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-15",
+        "g": 6.721709,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-16",
+        "g": 4.49511,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-17",
+        "g": 4.777825,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-18",
+        "g": 2.154261,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-21",
+        "g": null,
+        "status": "interval_gap"
+      },
+      {
+        "d": "2026-11-22",
+        "g": 2.967934,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-23",
+        "g": 3.479606,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-24",
+        "g": 2.238978,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-25",
+        "g": 3.644421,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-26",
+        "g": 4.182516,
+        "status": "accepted"
+      },
+      {
+        "d": "2026-11-27",
+        "g": 4.22806,
+        "status": "accepted"
+      }
+    ],
+    "freshness": {
+      "characterUpdatedAt": null,
+      "rankingsUpdatedAt": "2026-11-27T19:09:51.085Z",
+      "provisional": false
+    },
+    "backfill": {
+      "offsetDays": 1,
+      "recovered": 7,
+      "estimated": 2,
+      "dates": [
+        "2026-11-19",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27"
+      ]
+    }
   }
 }
