@@ -146,6 +146,8 @@ label.field span{display:block;margin-bottom:4px}
 .expwrap.no-val .expcol{flex:1 0 7px;min-width:7px}
 .expchart-legend{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5}
 .expchart-legend b{color:var(--ink)}
+.expgap-note{margin:9px 0 2px;padding:8px 10px;border:1px solid #efd9a6;background:#fff8ea;color:#8a5a10;border-radius:8px;font-size:11px;line-height:1.65}
+.expgap-note b{color:#7a4c08}
 .expchart-empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:12px}
 .expdetail{margin-top:8px;font-size:11px}
 .expdetail summary{cursor:pointer;color:var(--muted);padding:5px 0;outline:none}
@@ -694,14 +696,27 @@ function dailyExpChart(sn,win){
     '</div>';
   }).join('');
   var rows=d.slice().reverse().map(function(x){
-    var mk=x.src==='maplebot'?' <span style="color:#2f7d6a">补</span>':((x.src==='interp'||x.est)?' <span style="color:var(--muted)">估</span>':'');
+    var mk=x.src==='maplebot'?' <span style="color:#2f7d6a">补</span>':((x.src==='interp'||x.est)?' <span style="color:var(--muted)" title="两源当天均无快照，非 0 增长；为区间净增按天平摊的估算">估</span>':'');
     return '<tr><td>'+esc(x.d)+(x.d===today()?' <b style="color:#c2561c">今天</b>':'')+mk+'</td>'+
       '<td class="num">+'+num(x.v,3)+'</td><td class="num">'+num(x.exp,3)+'</td><td class="num">'+esc(x.lv)+'</td></tr>';
   }).join('');
   var prov=(refN?' · 绿色 '+refN+' 天为 MapleBot 精确补录':'')+((interpN||estN)?' · 斜纹/「估」'+(interpN+estN)+' 天为两源缺记录的插值':'');
+  /* gap-note-v1 BEGIN */
+  /* Observation gaps are NOT zero-gain days. Explain this plainly so an
+     interpolated bar is never mistaken for "I did not play that day". */
+  var gapDates=d.filter(function(x){return x.src==='interp'||x.est;})
+                .map(function(x){return esc(x.d.slice(5));}).join('、');
+  var gapNote=(interpN||estN)?
+    '<div class="expgap-note"><b>关于「估」：</b>斜纹柱与明细表里的「估」表示两源当天都<b>没有采集到快照</b>（观测缺失），'
+    +'<b>并不是当日经验增长为 0</b>。柱值是把前后两次有效观测之间的净增 EXP 按天平摊得到的估算；'
+    +'这段区间的经验总增长确实发生了，只是无法定位到具体哪一天，不能当作实测日增量。'
+    +'相邻绿色柱的终点累计值是精确锚点，但它与前一根柱的差值同样受平摊影响。'
+    +(gapDates?'<br>本次涉及：'+gapDates+'（共 '+(interpN+estN)+' 天）。':'')+'</div>':'';
+  /* gap-note-v1 END */
   return '<div class="exptools"><button class="btn sm" type="button" onclick="toggleExpVals(this)">'+(showVals?'切换为紧凑':'显示每日数值')+'</button><span>柱顶数字 = 当日 ΔEXP（T）</span></div>'+
    '<div class="expwrap'+(showVals?'':' no-val')+'"><div class="expgrid">'+cols+'</div></div>'+
    '<div class="expchart-legend">单日最高 <b>+'+num(max,2)+' T</b> · 区间合计 <b>+'+num(total,2)+' T</b> · 深色柱为今天 · 升级当天按 0 计（本级 EXP 归零）'+prov+'</div>'+
+   gapNote+
    '<details class="expdetail"><summary>每日明细 · 共 '+d.length+' 天</summary><div class="scroll-x"><table><tr><th>日期</th><th class="num">ΔEXP (T)</th><th class="num">累计 (T)</th><th class="num">Lv</th></tr>'+rows+'</table></div></details>';
 }
 function toggleExpVals(btn){
