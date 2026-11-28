@@ -647,16 +647,26 @@ function renderManualBadge(){
 /* Daily EXP gain = difference between consecutive daily snapshots.
    Level-ups reset the per-level counter, so negative deltas are clamped to 0. */
 /* EXP_CHART_V2_JS_BEGIN */
+/* gap-chart-v1: split snapshot gaps into estimated daily bars */
 function dailyExpChart(sn,win){
-  var a=(sn||[]).slice(-(Math.min(win||14,14)+1));
+  var W=Math.min(win||14,14);
+  var a=(sn||[]).slice(-20);
   if(a.length<2)return '<div class="expchart-empty">快照不足：至少需要 2 天数据才能画每日增量。云端每天 08:05 自动写入一行。</div>';
-  var d=[],max=0,total=0;
+  var d=[],max=0,total=0,estN=0;
   for(var i=1;i<a.length;i++){
-    var v=(+a[i].exp||0)-(+a[i-1].exp||0);
-    if(!isFinite(v)||v<0)v=0;
-    if(v>max)max=v;total+=v;
-    d.push({d:a[i].d,v:v,exp:+a[i].exp||0,lv:a[i].level||'—'});
+    var p=a[i-1],q=a[i];
+    var dd=Math.max(1,Math.round((new Date(q.d+'T00:00:00Z')-new Date(p.d+'T00:00:00Z'))/DAY));
+    var gain=(+q.exp||0)-(+p.exp||0);
+    if(!isFinite(gain)||gain<0)gain=0;
+    var per=dd>1?gain/dd:gain;
+    for(var k=1;k<=dd;k++){
+      var dt=dd>1?new Date(new Date(p.d+'T00:00:00Z').getTime()+k*DAY).toISOString().slice(0,10):q.d;
+      var cum=dd>1?(+p.exp||0)+per*k:(+q.exp||0);
+      d.push({d:dt,v:per,exp:cum,lv:q.level||'\u2014',est:dd>1});
+    }
   }
+  d=d.slice(-W);
+  d.forEach(function(x){if(x.v>max)max=x.v;total+=x.v;if(x.est)estN++;});
   if(max<=0)max=1;
   var step=Math.max(1,Math.ceil(d.length/7));
   var showVals=true;try{showVals=localStorage.getItem('mp_expvals')!=='0';}catch(e){}
@@ -666,17 +676,17 @@ function dailyExpChart(sn,win){
     var lab=(k%step===0||k===d.length-1)?esc(x.d.slice(5)):'';
     return '<div class="expcol">'+
       '<div class="expval">+'+num(x.v,2)+'</div>'+
-      '<div class="exptrack"><div class="expbar'+(x.v<=0?' zero':'')+(isToday?' today':'')+'" style="height:'+h+'%" title="'+esc(x.d)+' · +'+num(x.v,2)+' T"></div></div>'+
+      '<div class="exptrack"><div class="expbar'+(x.v<=0?' zero':'')+(isToday?' today':'')+'" style="height:'+h+'%" title="'+esc(x.d)+' · +'+num(x.v,2)+' T'+(x.est?' · 断档平摊估算':'')+'"></div></div>'+
       '<div class="explab">'+lab+'</div>'+
     '</div>';
   }).join('');
   var rows=d.slice().reverse().map(function(x){
-    return '<tr><td>'+esc(x.d)+(x.d===today()?' <b style="color:#c2561c">今天</b>':'')+'</td>'+
+    return '<tr><td>'+esc(x.d)+(x.d===today()?' <b style="color:#c2561c">今天</b>':'')+(x.est?' <span style="color:var(--muted)">估</span>':'')+'</td>'+
       '<td class="num">+'+num(x.v,3)+'</td><td class="num">'+num(x.exp,3)+'</td><td class="num">'+esc(x.lv)+'</td></tr>';
   }).join('');
   return '<div class="exptools"><button class="btn sm" type="button" onclick="toggleExpVals(this)">'+(showVals?'切换为紧凑':'显示每日数值')+'</button><span>柱顶数字 = 当日 ΔEXP（T）</span></div>'+
    '<div class="expwrap'+(showVals?'':' no-val')+'"><div class="expgrid">'+cols+'</div></div>'+
-   '<div class="expchart-legend">单日最高 <b>+'+num(max,2)+' T</b> · 区间合计 <b>+'+num(total,2)+' T</b> · 深色柱为今天 · 升级当天按 0 计（本级 EXP 归零）</div>'+
+   '<div class="expchart-legend">单日最高 <b>+'+num(max,2)+' T</b> · 区间合计 <b>+'+num(total,2)+' T</b> · 深色柱为今天 · 升级当天按 0 计（本级 EXP 归零）'+(estN?' · 标记「估」的 '+estN+' 天为断档按天平摊':'')+'</div>'+
    '<details class="expdetail"><summary>每日明细 · 共 '+d.length+' 天</summary><div class="scroll-x"><table><tr><th>日期</th><th class="num">ΔEXP (T)</th><th class="num">累计 (T)</th><th class="num">Lv</th></tr>'+rows+'</table></div></details>';
 }
 function toggleExpVals(btn){
