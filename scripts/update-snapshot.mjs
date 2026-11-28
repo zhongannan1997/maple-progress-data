@@ -2,9 +2,11 @@
 // No credentials, no dependencies. Runs in GitHub Actions, output is served via jsDelivr.
 import { readFileSync, writeFileSync } from 'node:fs';
 
+// Nexon retired /api/maplestory/no-auth/ranking/v2 on 2026-11-19 (HTTP 404).
+// The current web client uses /api/maplestory/ranking/v1/no-auth/{region}/{type}.
 const NAME = 'PaLaDingZhen';
-const API = 'https://www.nexon.com/api/maplestory/no-auth/ranking/v2/na'
-  + '?type=overall&id=weekly&reboot_index=0&page_index=1&character_name=' + encodeURIComponent(NAME);
+const API = 'https://www.nexon.com/api/maplestory/ranking/v1/no-auth/na/overall'
+  + '?id=weekly&reboot_index=0&page_index=1&character_name=' + encodeURIComponent(NAME);
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const REFERER = 'https://www.nexon.com/maplestory/rankings/north-america/overall/weekly?world_type=both';
 const FILE = 'snapshot.json';
