@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-28T01:11:52.390Z",
+  "updatedAt": "2026-11-28T01:16:45.400Z",
   "stale": false,
   "source": "Nexon ranking v1 via GitHub Actions -> jsDelivr mirror (MapleBot cross-check)",
   "characters": [
@@ -322,7 +322,7 @@
   },
   "reference": {
     "source": "maplebot.io",
-    "asOf": "2026-11-28T01:11:53.205Z",
+    "asOf": "2026-11-28T01:16:45.432Z",
     "sameUpstream": true,
     "fallbackUsed": false,
     "char": {
