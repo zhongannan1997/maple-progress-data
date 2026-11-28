@@ -22,6 +22,11 @@ jobs:
         with:
           node-version: '20'
       - name: Fetch official ranking and write snapshot.json
+        # The script also makes ONE MapleBot request per day for the second
+        # reference / outage fallback. Set repo variable MAPLEBOT_REF=off to
+        # disable it (Settings -> Secrets and variables -> Actions -> Variables).
+        env:
+          MAPLEBOT_REF: ${{ vars.MAPLEBOT_REF || 'on' }}
         run: node scripts/update-snapshot.mjs
       - name: Commit if changed
         run: |
